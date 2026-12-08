@@ -5,11 +5,11 @@ import java.util.Scanner;
 
 public class Main {
 
-    public static void main(String[] args) {
+    public static void main(String[] args) throws Exception {
 
         Scanner s = new Scanner(System.in);
-
-        ArrayList<Robo> robos = new ArrayList<>();
+        RoboDAO dao = new RoboDAO();
+        ArrayList<Robo> robos = dao.listarTodos();
 
         System.out.println("Digite o número de robôs para participar.");
 
@@ -105,26 +105,41 @@ public class Main {
                         } while (defesa < 0 || defesa > 20);
 
                         switch (opcao) {
-                            //Cria o robô com base no numero escolhido pelo usuário
+
                             case 1:
-                                robo = new RoboOfensivo(codigo, nome, ataque, defesa, 100, 0, 0, 0);
+                                robo = new RoboOfensivo(
+                                        codigo, nome, ataque, defesa,
+                                        100, 0, 0, 0, 0, 0);
                                 break;
 
                             case 2:
-                                robo = new RoboDefensivo(codigo, nome, ataque, defesa, 100, 0, 0, 0);
+                                robo = new RoboDefensivo(
+                                        codigo, nome, ataque, defesa,
+                                        100, 0, 0, 0, 0, 0);
                                 break;
 
                             case 3:
-                                robo = new RoboEquilibrado(codigo, nome, ataque, defesa, 100, 0, 0, 0);
+                                robo = new RoboEquilibrado(
+                                        codigo, nome, ataque, defesa,
+                                        100, 0, 0, 0, 0, 0);
                                 break;
 
                             default:
-                                System.out.println("Opcao invalida!");
+                                System.out.println("Opção inválida!");
                         }
 
                         if (robo != null) {
-                            robos.add(robo);
-                            System.out.println("Robô cadastrado com sucesso!");
+
+                            if (dao.cadastrar(robo)) {
+
+                                robos.add(robo);
+
+                                System.out.println("Robô cadastrado com sucesso!");
+
+                            } else {
+
+                                System.out.println("Não foi possível cadastrar o robô.");
+                            }
                         }
 
                         System.out.println();
@@ -173,7 +188,7 @@ public class Main {
                     Robo robo2 = null;
 
                     for (Robo r : robos) {
-                              //puxa o método para ter acesso ao valor do código
+                        // puxa o método para ter acesso ao valor do código
                         if (r.codigo() == codigo1) {
                             robo1 = r;
                         }
@@ -195,7 +210,7 @@ public class Main {
 
                     Robo primeiro;
                     Robo segundo;
-                              //puxa o método para ter acesso ao código
+                    // puxa o método para ter acesso ao código
                     if (robo1.ponto() == robo2.ponto()) {
 
                         primeiro = robo1.codigo() > robo2.codigo() ? robo2 : robo1;
@@ -212,7 +227,7 @@ public class Main {
                         segundo = robo1;
                     }
 
-                    for (int i = 1; i <= 2; i++) {
+                    for (int i = 1; i <= 5; i++) {
 
                         System.out.println("Rodada " + i + "ª: ");
 
@@ -228,7 +243,7 @@ public class Main {
                         if (i % 2 == 0) {
                             dano += 5;
                         }
-                                //Usa set para modificar a energia inicial do robô
+                        // Usa set para modificar a energia inicial do robô
                         segundo.setEnergia(segundo.energia() - dano);
 
                         if (segundo.energia() < 0) {
@@ -264,7 +279,33 @@ public class Main {
                         segundo.setWin(segundo.win() + 1);
                         primeiro.setLose(primeiro.lose() + 1);
                     }
+                    if (dao.atualizarCombate(robo1, robo2)) {
 
+                        System.out.println("Resultado do combate salvo no banco!");
+
+                    } else {
+
+                        System.out.println("Não foi possível salvar o combate.");
+
+                        // Recupera os dados originais do banco
+                        robos = dao.listarTodos();
+                    }
+
+                    // Incrementa o contador de combates dos participantes
+                    robo1.setCombate(robo1.combate() + 1);
+                    robo2.setCombate(robo2.combate() + 1);
+
+                    // Salva os resultados no banco de dados
+                    if (dao.atualizarCombate(robo1, robo2)) {
+
+                        System.out.println("Combate finalizado e registrado!");
+
+                    } else {
+
+                        System.out.println("Erro ao salvar o resultado do combate.");
+
+                        robos = dao.listarTodos();
+                    }
                     break;
 
                 case 4:
@@ -322,7 +363,17 @@ public class Main {
 
                     roboRecarga.setEnergia(roboRecarga.energia() + energiaRecarga);
                     roboRecarga.setPonto(roboRecarga.ponto() - pontosAReduzir);
+                    if (dao.atualizar(roboRecarga)) {
 
+                        System.out.println("Energia recuperada com sucesso!");
+
+                    } else {
+
+                        roboRecarga.setEnergia(roboRecarga.energia() - energiaRecarga);
+                        roboRecarga.setPonto(roboRecarga.ponto() + pontosAReduzir);
+
+                        System.out.println("Erro ao salvar a recuperação no banco.");
+                    }
                     break;
 
                 case 5:
@@ -332,26 +383,17 @@ public class Main {
                     System.out.println("         Excluir robos");
                     System.out.println("=================================");
                     System.out.println("Digite o código do robo a ser excluído: ");
+                    int codigo = s.nextInt();
 
-                    int roboCodigo1 = s.nextInt();
-
-                    Robo roboExcluir = null;
-
-                    for (Robo r : robos) {
-
-                        if (r.codigo() == roboCodigo1) {
-                            roboExcluir = r;
-                        }
-                    }
-
-                    if (roboExcluir == null) {
-                        System.out.println("Robo não encontrado");
+                    if (dao.excluir(codigo)) {
+                        robos.removeIf(r -> r.codigo() == codigo);
+                        System.out.println("Robô excluído com sucesso!");
 
                     } else {
 
-                        robos.remove(roboExcluir);
-                        System.out.println("Robo excluído com sucesso!");
+                        System.out.println("Robô não encontrado ou não foi possível excluir.");
                     }
+
             }
 
         } while (opt != 0);
